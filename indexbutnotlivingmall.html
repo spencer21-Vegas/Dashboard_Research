@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Trend Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────────────────────────────────────────────────
+   THEME TOKENS
+   To re-theme the app, change the variables below.
+   ────────────────────────────────────────────────────────────── */
+:root{
+  --bg:#EEF3EF;
+  --surface:#FFFFFF;
+  --text:#111418;
+  --muted:#6B7280;
+  --border:rgba(17,20,24,0.08);
+  --shadow:0 10px 30px rgba(17,20,24,0.08);
+  --shadow-hover:0 18px 40px rgba(17,20,24,0.12);
+  --radius:18px;
+  --radius-sm:12px;
+  --primary:#0B0F14;
+  --success:#16A34A;
+  --warn:#F59E0B;
+  --danger:#EF4444;
+  --info:#2563EB;
+}
+
+/* ── SCROLL SAFETY ── (do NOT set overflow:hidden on html/body except when modal open) */
+html,body{height:100%;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  overflow-y:auto;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+body.modal-open{overflow:hidden;}
+*{box-sizing:border-box;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--info);outline-offset:2px;border-radius:8px;
+}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--text);}
+
+/* ── LAYOUT ─────────────────────────────────────────────────── */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100%;}
+.sidebar{
+  position:sticky;top:0;align-self:start;
+  height:100vh;
+  padding:22px 18px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;gap:6px;
+  z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 18px;}
+.brand-logo{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,#0B0F14,#2b3340);
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;
+}
+.brand-name{font-weight:700;font-size:15px;letter-spacing:-0.01em;}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:-2px;}
+.nav-label{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);padding:14px 10px 6px;}
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 12px;border-radius:12px;
+  color:var(--muted);font-weight:500;font-size:13.5px;
+  transition:all 160ms ease;
+}
+.nav-item:hover{background:var(--bg);color:var(--text);}
+.nav-item.active{background:var(--primary);color:#fff;}
+.nav-item.active .ic{opacity:1;}
+.ic{width:18px;height:18px;flex:0 0 18px;opacity:.8;}
+.sidebar-footer{margin-top:auto;padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.avatar{width:34px;height:34px;border-radius:50%;background:#dfe7e1;display:grid;place-items:center;font-weight:600;font-size:12px;color:#384047;}
+
+/* topbar */
+.main{min-width:0;display:flex;flex-direction:column;}
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(238,243,239,0.85);backdrop-filter:saturate(140%) blur(10px);
+  display:flex;align-items:center;gap:14px;
+  padding:16px 28px;border-bottom:1px solid var(--border);
+}
+.menu-btn{display:none;width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--border);align-items:center;justify-content:center;}
+.search{
+  flex:1;max-width:520px;display:flex;align-items:center;gap:8px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:9px 12px;
+}
+.search input{flex:1;border:none;outline:none;background:transparent;font-size:13px;}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:9px 14px;border-radius:11px;font-size:13px;font-weight:500;
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  transition:all 160ms ease;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(17,20,24,0.06);}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+.btn-primary:hover{background:#1a2230;}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--muted);}
+.btn-ghost:hover{background:var(--surface);color:var(--text);}
+.btn-sm{padding:7px 11px;font-size:12px;border-radius:9px;}
+
+/* content */
+.content{padding:24px 28px 80px;max-width:1400px;width:100%;margin:0 auto;}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+.page-title{font-size:24px;font-weight:700;letter-spacing:-0.02em;margin:0;}
+.page-sub{font-size:13px;color:var(--muted);margin-top:4px;}
+
+/* cards */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:22px;
+  transition:transform 180ms ease,box-shadow 180ms ease;
+}
+.card.hover:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);}
+.card-title{font-size:16px;font-weight:600;margin:0 0 4px;letter-spacing:-0.01em;}
+.card-sub{font-size:12px;color:var(--muted);margin:0 0 16px;}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+.kpi{padding:18px 20px;}
+.kpi .lbl{font-size:12px;color:var(--muted);font-weight:500;}
+.kpi .val{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-0.02em;}
+.kpi .delta{font-size:11px;color:var(--success);margin-top:4px;font-weight:500;}
+.kpi .delta.neg{color:var(--danger);}
+
+/* filter bar */
+.filterbar{
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  padding:14px 16px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 12px;border-radius:999px;font-size:12px;font-weight:500;
+  background:var(--bg);color:var(--text);border:1px solid transparent;
+  transition:all 140ms ease;
+}
+.pill:hover{border-color:var(--border);}
+.pill.active{background:var(--primary);color:#fff;}
+.select{
+  padding:7px 10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);font-size:12px;color:var(--text);
+}
+.range{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+.range input[type=number]{width:54px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);}
+
+/* trend list */
+.trend-list{display:flex;flex-direction:column;gap:12px;}
+.trend-row{
+  display:grid;
+  grid-template-columns:1.7fr 1fr 1fr 1.2fr auto;
+  gap:18px;align-items:center;
+  padding:18px 22px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  transition:transform 180ms ease,box-shadow 180ms ease;
+}
+.trend-row:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);}
+.trend-name{display:flex;flex-direction:column;gap:6px;}
+.trend-name h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-0.01em;}
+.trend-rank{font-size:11px;color:var(--muted);}
+.badges{display:flex;gap:6px;flex-wrap:wrap;}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;
+  background:var(--bg);color:var(--text);border:1px solid var(--border);
+}
+.badge.tiktok{background:#111;color:#fff;border-color:#111;}
+.badge.instagram{background:linear-gradient(135deg,#feda75,#d62976,#962fbf);color:#fff;border:none;}
+.badge.google{background:#fff;color:#1a73e8;border-color:#dbe7fb;}
+.badge.reddit{background:#FF4500;color:#fff;border:none;}
+
+.score{display:flex;flex-direction:column;gap:4px;}
+.score-lbl{font-size:11px;color:var(--muted);font-weight:500;}
+.score-val{display:flex;align-items:baseline;gap:6px;}
+.score-num{font-size:18px;font-weight:700;letter-spacing:-0.01em;}
+.score-bar{height:6px;background:var(--bg);border-radius:999px;overflow:hidden;}
+.score-bar > span{display:block;height:100%;border-radius:999px;}
+.fill-fit{background:linear-gradient(90deg,#16A34A,#84cc16);}
+.fill-risk{background:linear-gradient(90deg,#F59E0B,#EF4444);}
+.fill-neutral{background:var(--primary);}
+
+.metrics{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);}
+.metrics .row{display:flex;align-items:center;gap:8px;}
+.metrics b{color:var(--text);font-weight:600;}
+
+.spark{display:flex;align-items:flex-end;gap:3px;height:36px;}
+.spark span{display:block;width:4px;background:var(--primary);border-radius:2px;opacity:.85;}
+
+.reason{font-size:12px;color:var(--muted);max-width:240px;}
+.reason b{color:var(--text);font-weight:600;}
+
+/* tooltip */
+.tip{position:relative;cursor:help;}
+.tip::after{
+  content:attr(data-tip);
+  position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--primary);color:#fff;font-size:11px;padding:6px 9px;border-radius:8px;
+  white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 140ms ease;z-index:10;
+}
+.tip:hover::after{opacity:1;}
+
+/* trend detail */
+.detail-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0;}
+.section-title{font-size:17px;font-weight:600;letter-spacing:-0.01em;margin:0 0 14px;}
+.tldr li{margin:6px 0;font-size:13.5px;line-height:1.55;}
+.ai-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);background:var(--bg);padding:4px 9px;border-radius:999px;}
+.ai-dot{width:6px;height:6px;border-radius:50%;background:var(--info);}
+
+.factor{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px dashed var(--border);}
+.factor:last-child{border:none;}
+.factor-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+.factor-head b{font-weight:600;}
+.factor-bar{height:6px;background:var(--bg);border-radius:999px;overflow:hidden;}
+.factor-bar > span{display:block;height:100%;border-radius:999px;}
+.evidence-link{font-size:11px;color:var(--info);font-weight:500;}
+.evidence-link:hover{text-decoration:underline;}
+
+.ev-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.ev-card{
+  padding:14px 16px;background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;display:flex;flex-direction:column;gap:8px;
+  transition:box-shadow 200ms ease,border-color 200ms ease,transform 200ms ease;
+}
+.ev-card.highlight{
+  border-color:var(--info);
+  box-shadow:0 0 0 4px rgba(37,99,235,0.15),0 12px 30px rgba(37,99,235,0.12);
+  transform:translateY(-2px);
+}
+.ev-head{display:flex;justify-content:space-between;align-items:center;}
+.ev-source{font-size:12px;font-weight:600;}
+.ev-time{font-size:11px;color:var(--muted);}
+.ev-quote{font-size:12.5px;color:#3a4048;line-height:1.5;}
+.ev-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
+.ev-meta b{color:var(--text);}
+.ev-link{font-size:11px;color:var(--info);font-weight:500;}
+
+/* recommendation */
+.rec-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;
+}
+.rec-go{background:rgba(22,163,74,0.12);color:var(--success);}
+.rec-caution{background:rgba(245,158,11,0.14);color:#b45309;}
+.rec-avoid{background:rgba(239,68,68,0.14);color:var(--danger);}
+.angle{padding:14px;background:var(--bg);border-radius:14px;display:flex;flex-direction:column;gap:6px;}
+.angle .hook{font-weight:600;font-size:13px;}
+.angle .meta{font-size:12px;color:var(--muted);}
+.do-dont{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;}
+.do-dont ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#3a4048;}
+.do-dont h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);}
+.do-dont .do h4{color:var(--success);}
+.do-dont .dont h4{color:var(--danger);}
+
+/* form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:12px;font-weight:500;color:var(--muted);}
+.field input[type=text],.field textarea,.field select{
+  padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  font-size:13px;width:100%;
+}
+.field textarea{min-height:90px;resize:vertical;}
+.helper{font-size:11px;color:var(--muted);margin-top:6px;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{
+  padding:6px 11px;border-radius:999px;font-size:12px;font-weight:500;
+  background:var(--bg);color:var(--text);border:1px solid transparent;cursor:pointer;
+  transition:all 140ms ease;user-select:none;
+}
+.chip.active{background:var(--primary);color:#fff;}
+.chip:hover{border-color:var(--border);}
+
+/* modal */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(17,20,24,0.45);
+  display:none;align-items:center;justify-content:center;z-index:50;padding:20px;
+}
+.modal-bg.show{display:flex;}
+.modal{background:var(--surface);border-radius:18px;max-width:480px;width:100%;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,0.25);}
+
+/* scroll-to-top */
+.scroll-top{
+  position:fixed;right:24px;bottom:24px;width:44px;height:44px;
+  border-radius:50%;background:var(--primary);color:#fff;
+  display:none;align-items:center;justify-content:center;
+  box-shadow:0 12px 30px rgba(0,0,0,0.25);z-index:40;
+  transition:transform 160ms ease;
+}
+.scroll-top:hover{transform:translateY(-3px);}
+.scroll-top.show{display:flex;}
+
+/* responsive */
+@media (max-width: 1080px){
+  .detail-grid{grid-template-columns:1fr;}
+  .kpis{grid-template-columns:repeat(2,1fr);}
+  .trend-row{grid-template-columns:1.4fr 1fr 1fr auto;}
+  .trend-row .metrics-col{display:none;}
+}
+@media (max-width: 820px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{
+    position:fixed;left:-280px;top:0;bottom:0;width:260px;height:100vh;
+    transition:left 220ms ease;
+  }
+  .sidebar.open{left:0;box-shadow:0 20px 60px rgba(0,0,0,0.2);}
+  .menu-btn{display:inline-flex;}
+  .form-grid{grid-template-columns:1fr;}
+  .ev-grid{grid-template-columns:1fr;}
+  .trend-row{grid-template-columns:1fr;align-items:flex-start;gap:12px;}
+  .content{padding:18px 16px 80px;}
+  .topbar{padding:14px 16px;}
+}
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:25;}
+.backdrop.show{display:block;}
+</style>
+</head>
+<body>
+
+<!--
+  ────────────────────────────────────────────────────────────
+  ROUTE STRUCTURE (hash-based)
+    #/trends         → Latest Trends list
+    #/trend?id=...   → Trend detail page
+    #/brand-profile  → Brand profile settings
+
+  EVIDENCE TRACEABILITY
+    Each trend.breakdown factor stores `evidence: [evidenceIds]`.
+    Clicking a "View evidence" link calls highlightEvidence(ids),
+    which scrolls the first card into view and adds a temporary
+    .highlight class for ~2.4s (see CSS .ev-card.highlight).
+  ────────────────────────────────────────────────────────────
+-->
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">TI</div>
+      <div>
+        <div class="brand-name">Trend Intel</div>
+        <div class="brand-sub">v1.2 · Beta</div>
+      </div>
+    </div>
+    <div class="nav-label">Workspace</div>
+    <a class="nav-item" data-route="#/trends" href="#/trends">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+      Latest Trends
+    </a>
+    <a class="nav-item" data-route="#/trend" href="#/trend?id=t1">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      Trend Detail
+    </a>
+    <a class="nav-item" data-route="#/brand-profile" href="#/brand-profile">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z"/><path d="M4 21a8 8 0 0116 0"/></svg>
+      Brand Profile
+    </a>
+    <div class="nav-label">Insights</div>
+    <a class="nav-item" href="#/trends">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Reports
+    </a>
+    <a class="nav-item" href="#/trends">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 01-4 4H7l-4 3V7a4 4 0 014-4h10a4 4 0 014 4z"/></svg>
+      Feedback
+    </a>
+    <div class="sidebar-footer">
+      <div class="avatar">AM</div>
+      <div>
+        <div style="font-weight:600;font-size:13px;">Aisha M.</div>
+        <div style="font-size:11px;color:var(--muted);">Brand Strategist</div>
+      </div>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" aria-label="Open menu" onclick="toggleSidebar(true)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="globalSearch" type="text" placeholder="Search trends / hashtags…" aria-label="Search trends" />
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="alert('Mock export started.')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Export
+        </button>
+        <button class="btn btn-primary" onclick="alert('Mock: opens new report wizard.')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Create report
+        </button>
+      </div>
+    </header>
+
+    <main id="view" class="content"><!-- routed view --></main>
+  </div>
+</div>
+
+<!-- Disagree modal -->
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal" role="dialog" aria-label="Disagreement feedback">
+    <h3 style="margin:0 0 6px;font-size:17px;">Tell us why you disagree</h3>
+    <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">Feedback improves Fit/Risk scoring.</p>
+    <div id="disagreeOpts" style="display:flex;flex-direction:column;gap:8px;">
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;"><input type="checkbox" value="evidence"> Evidence is insufficient</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;"><input type="checkbox" value="brand"> Not aligned with brand</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;"><input type="checkbox" value="outdated"> Data is outdated</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;"><input type="checkbox" value="other"> Other</label>
+      <textarea id="disagreeNote" placeholder="Add a note (optional)" style="margin-top:6px;padding:10px;border:1px solid var(--border);border-radius:10px;min-height:70px;"></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitDisagree()">Submit feedback</button>
+    </div>
+  </div>
+</div>
+
+<button class="scroll-top" id="scrollTop" aria-label="Scroll to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+</button>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   MOCK DATA
+   12 trends, each with ≥6 evidence items and a breakdown that
+   maps factors → evidence ids (traceability).
+   ════════════════════════════════════════════════════════════ */
+const PLATFORMS = ['tiktok','instagram','google','reddit'];
+const CATEGORIES = ['Beauty','Wellness','Fitness','Food','Tech','Fashion','Finance','Travel','Gaming','Sustainability'];
+
+function spark(seed){
+  const out=[];let v=20+seed%30;
+  for(let i=0;i<14;i++){v += (Math.sin(i*1.3+seed)*8)+(seed%5);v=Math.max(6,Math.min(40,v));out.push(Math.round(v));}
+  return out;
+}
+function makeEvidence(prefix, srcs){
+  return srcs.map((s,i)=>({
+    id: prefix+'_e'+(i+1),
+    source: s.src,
+    url: '#',
+    metric: s.metric,
+    timestamp: s.t,
+    excerpt: s.q,
+    flags: s.flags||[]
+  }));
+}
+
+const TRENDS = [
+  {
+    id:'t1', name:'Slugging skincare routine', cat:'Beauty', tone:['clinical','premium'],
+    platforms:['tiktok','instagram','reddit'], volume:'2.4M', growth:'+184%', vel:spark(3),
+    keywords:['skincare','barrier','overnight'],
+    evidence: makeEvidence('t1',[
+      {src:'TikTok Trending', metric:'2.4M views', t:'2h ago', q:'#slugging videos surged this week, dermatologist creators driving discussion.'},
+      {src:'Google Trends', metric:'Interest 92', t:'today', q:'Search interest for "slugging routine" hit a 12-month high.'},
+      {src:'Reddit r/SkincareAddiction', metric:'48k upvotes', t:'1d ago', q:'Community thread comparing petrolatum brands and barrier results.'},
+      {src:'Instagram Reels', metric:'310k posts', t:'3h ago', q:'Beauty editors testing slugging-friendly serums.'},
+      {src:'Allure article', metric:'editorial', t:'2d ago', q:'"Why dermatologists actually like the slugging trend" — explainer with caveats.'},
+      {src:'YouTube Shorts', metric:'1.1M views', t:'12h ago', q:'Side-by-side before/after barrier repair clip went viral.'},
+      {src:'Hashtag tracker', metric:'#slugging +210%', t:'today', q:'Hashtag adoption growing fastest in 18–34 audience.'}
+    ]),
+  },
+  {
+    id:'t2', name:'Cortisol detox drinks', cat:'Wellness', tone:['playful','bold'],
+    platforms:['tiktok','instagram'], volume:'5.1M', growth:'+312%', vel:spark(7),
+    keywords:['cortisol','detox','claims','medical'],
+    evidence: makeEvidence('t2',[
+      {src:'TikTok Trending', metric:'5.1M views', t:'4h ago', q:'"Cortisol cocktail" recipes dominate For You feeds.', flags:['claims']},
+      {src:'Google Trends', metric:'Interest 88', t:'today', q:'Spiking searches for "lower cortisol drink".'},
+      {src:'Reddit r/nutrition', metric:'mixed', t:'1d ago', q:'Skeptical thread questioning health claims and citations.', flags:['controversy']},
+      {src:'Instagram Reels', metric:'90k posts', t:'today', q:'Wellness influencers publishing variations with electrolytes.'},
+      {src:'Healthline article', metric:'editorial', t:'3d ago', q:'Experts say claims overstate benefit; emphasizes lifestyle factors.', flags:['claims']},
+      {src:'FDA bulletin', metric:'note', t:'5d ago', q:'Reminder that beverages cannot claim disease prevention.', flags:['regulatory']}
+    ]),
+  },
+  {
+    id:'t3', name:'Quiet luxury wardrobe', cat:'Fashion', tone:['premium'],
+    platforms:['instagram','tiktok'], volume:'3.0M', growth:'+62%', vel:spark(11),
+    keywords:['luxury','minimal','capsule'],
+    evidence: makeEvidence('t3',[
+      {src:'Instagram Reels', metric:'410k posts', t:'1d ago', q:'Capsule wardrobe edits with neutral palettes trending.'},
+      {src:'TikTok Trending', metric:'1.8M views', t:'6h ago', q:'"Old money" styling tutorials gaining mainstream pickup.'},
+      {src:'Google Trends', metric:'Interest 74', t:'today', q:'Search interest for "quiet luxury" steady-high.'},
+      {src:'Vogue article', metric:'editorial', t:'4d ago', q:'Trend has staying power into next quarter, analysts say.'},
+      {src:'Pinterest boards', metric:'+180%', t:'2d ago', q:'Save-rate spikes for beige/cream tonal outfits.'},
+      {src:'Reddit r/femalefashionadvice', metric:'12k upvotes', t:'1d ago', q:'Long-form reviews of accessible "quiet luxury" alternatives.'}
+    ]),
+  },
+  {
+    id:'t4', name:'AI study buddies', cat:'Tech', tone:['playful','clinical'],
+    platforms:['tiktok','reddit','google'], volume:'1.2M', growth:'+240%', vel:spark(2),
+    keywords:['ai','student','productivity'],
+    evidence: makeEvidence('t4',[
+      {src:'TikTok Trending', metric:'1.2M views', t:'3h ago', q:'Students sharing AI tutoring workflows.'},
+      {src:'Reddit r/college', metric:'18k upvotes', t:'1d ago', q:'Discussion of best AI study tools for finals.'},
+      {src:'Google Trends', metric:'Interest 81', t:'today', q:'Search spike for "AI homework helper".'},
+      {src:'ProductHunt', metric:'top 5', t:'2d ago', q:'Three AI study apps in trending list this week.'},
+      {src:'EdSurge article', metric:'editorial', t:'5d ago', q:'Schools issuing nuanced guidance on AI study aids.'},
+      {src:'Hashtag tracker', metric:'#studytok +88%', t:'today', q:'Crossover with traditional studytok community.'}
+    ]),
+  },
+  {
+    id:'t5', name:'Cold plunge mornings', cat:'Wellness', tone:['bold'],
+    platforms:['tiktok','instagram','reddit'], volume:'4.4M', growth:'+90%', vel:spark(5),
+    keywords:['cold','plunge','medical','health'],
+    evidence: makeEvidence('t5',[
+      {src:'TikTok Trending', metric:'4.4M views', t:'5h ago', q:'5am cold plunge routines dominate fitness feeds.'},
+      {src:'Reddit r/fitness', metric:'mixed', t:'1d ago', q:'Debate over evidence base; some users cite cardiac risks.', flags:['controversy']},
+      {src:'Google Trends', metric:'Interest 79', t:'today', q:'Steady search interest with weekend peaks.'},
+      {src:'NYT article', metric:'editorial', t:'2d ago', q:'Reporters profile creators and caution about overuse.'},
+      {src:'Instagram Reels', metric:'250k posts', t:'today', q:'Brand partnerships with portable plunge gear.'},
+      {src:'PubMed digest', metric:'study', t:'1w ago', q:'Mixed findings on recovery vs hypertrophy outcomes.', flags:['claims']}
+    ]),
+  },
+  {
+    id:'t6', name:'Air-fryer 10-min dinners', cat:'Food', tone:['playful'],
+    platforms:['tiktok','instagram'], volume:'6.8M', growth:'+45%', vel:spark(9),
+    keywords:['airfryer','dinner','recipe'],
+    evidence: makeEvidence('t6',[
+      {src:'TikTok Trending', metric:'6.8M views', t:'2h ago', q:'Compilation reels of 10-min air-fryer meals.'},
+      {src:'Instagram Reels', metric:'520k posts', t:'today', q:'Food creators saturating feeds with new recipes.'},
+      {src:'Google Trends', metric:'Interest 71', t:'today', q:'Stable interest with seasonal uplift.'},
+      {src:'Pinterest boards', metric:'+95%', t:'1d ago', q:'Recipe pinning surges among 25–44 demo.'},
+      {src:'BuzzFeed Tasty', metric:'editorial', t:'3d ago', q:'Round-ups feature creator-led recipes.'},
+      {src:'Reddit r/MealPrepSunday', metric:'9k upvotes', t:'2d ago', q:'Thread sharing weekday rotations using air-fryer.'}
+    ]),
+  },
+  {
+    id:'t7', name:'Loud budgeting trend', cat:'Finance', tone:['bold','playful'],
+    platforms:['tiktok','reddit'], volume:'1.9M', growth:'+155%', vel:spark(4),
+    keywords:['budget','money','savings'],
+    evidence: makeEvidence('t7',[
+      {src:'TikTok Trending', metric:'1.9M views', t:'4h ago', q:'Creators publicly declaring "no" to overspending.'},
+      {src:'Reddit r/personalfinance', metric:'24k upvotes', t:'1d ago', q:'Threads applauding behavior-shift framing.'},
+      {src:'Google Trends', metric:'Interest 67', t:'today', q:'Rising interest for "loud budgeting".'},
+      {src:'CNBC article', metric:'editorial', t:'4d ago', q:'Coverage of Gen Z savings behavior.'},
+      {src:'Hashtag tracker', metric:'#loudbudgeting +260%', t:'today', q:'Sharp adoption curve.'},
+      {src:'Instagram Reels', metric:'40k posts', t:'today', q:'Finance creators repurposing TikTok hooks.'}
+    ]),
+  },
+  {
+    id:'t8', name:'Micro-cation getaways', cat:'Travel', tone:['premium','playful'],
+    platforms:['instagram','google'], volume:'820K', growth:'+38%', vel:spark(6),
+    keywords:['travel','weekend','vacation'],
+    evidence: makeEvidence('t8',[
+      {src:'Instagram Reels', metric:'120k posts', t:'1d ago', q:'48-hour itinerary reels rising in saves.'},
+      {src:'Google Trends', metric:'Interest 64', t:'today', q:'"2 night getaways" search uptick.'},
+      {src:'Skyscanner blog', metric:'editorial', t:'5d ago', q:'Booking data shows sub-3-night trips growing.'},
+      {src:'Pinterest boards', metric:'+72%', t:'2d ago', q:'Mood boards for short trips trending.'},
+      {src:'TikTok niche', metric:'310k views', t:'1d ago', q:'Creators reviewing weekend boutique stays.'},
+      {src:'Reddit r/travel', metric:'4k upvotes', t:'1d ago', q:'Mega-thread of best <72h destinations.'}
+    ]),
+  },
+  {
+    id:'t9', name:'Sustainable refill stations', cat:'Sustainability', tone:['premium','clinical'],
+    platforms:['instagram','google','reddit'], volume:'430K', growth:'+58%', vel:spark(8),
+    keywords:['sustain','refill','eco'],
+    evidence: makeEvidence('t9',[
+      {src:'Instagram Reels', metric:'78k posts', t:'1d ago', q:'Refill station reveals from indie beauty brands.'},
+      {src:'Google Trends', metric:'Interest 58', t:'today', q:'Steady rise for "refill station near me".'},
+      {src:'Reddit r/ZeroWaste', metric:'7k upvotes', t:'2d ago', q:'Community lists growing refill networks.'},
+      {src:'Forbes article', metric:'editorial', t:'4d ago', q:'Retailers piloting refill at scale.'},
+      {src:'Hashtag tracker', metric:'#refillrevolution +47%', t:'today', q:'Slow but steady growth across regions.'},
+      {src:'NGO report', metric:'data', t:'1w ago', q:'Independent measurement of packaging-waste reduction.'}
+    ]),
+  },
+  {
+    id:'t10', name:'Pickleball power hour', cat:'Fitness', tone:['playful','bold'],
+    platforms:['tiktok','instagram','reddit'], volume:'2.1M', growth:'+128%', vel:spark(10),
+    keywords:['fitness','sport','community'],
+    evidence: makeEvidence('t10',[
+      {src:'TikTok Trending', metric:'2.1M views', t:'3h ago', q:'Beginner-friendly drills go viral.'},
+      {src:'Instagram Reels', metric:'150k posts', t:'today', q:'Brand collabs with pickleball clubs.'},
+      {src:'Google Trends', metric:'Interest 76', t:'today', q:'Sustained search interest.'},
+      {src:'Reddit r/Pickleball', metric:'15k upvotes', t:'1d ago', q:'Equipment recommendations from new players.'},
+      {src:'WSJ article', metric:'editorial', t:'1w ago', q:'Sport now fastest-growing in N. America.'},
+      {src:'Hashtag tracker', metric:'#pickleball +60%', t:'today', q:'Strong engagement among 35–54 demo.'}
+    ]),
+  },
+  {
+    id:'t11', name:'AI-generated influencers', cat:'Tech', tone:['bold'],
+    platforms:['instagram','reddit','google'], volume:'970K', growth:'+205%', vel:spark(12),
+    keywords:['ai','synthetic','controversy','misinfo'],
+    evidence: makeEvidence('t11',[
+      {src:'Instagram Reels', metric:'62k posts', t:'today', q:'Synthetic creators landing brand deals.', flags:['controversy']},
+      {src:'Reddit r/technology', metric:'mixed', t:'1d ago', q:'Concern over disclosure and transparency.', flags:['misinfo']},
+      {src:'Google Trends', metric:'Interest 70', t:'today', q:'Spiking interest for "AI influencer".'},
+      {src:'WIRED article', metric:'editorial', t:'3d ago', q:'Investigation of disclosure practices.', flags:['regulatory']},
+      {src:'Hashtag tracker', metric:'#aiinfluencer +320%', t:'today', q:'Rapid growth, mixed sentiment.', flags:['controversy']},
+      {src:'TikTok niche', metric:'410k views', t:'1d ago', q:'Audience polling on AI vs real creators.'}
+    ]),
+  },
+  {
+    id:'t12', name:'Cozy cardio workouts', cat:'Fitness', tone:['playful','clinical'],
+    platforms:['tiktok','instagram'], volume:'3.6M', growth:'+102%', vel:spark(1),
+    keywords:['fitness','low-impact','wellness'],
+    evidence: makeEvidence('t12',[
+      {src:'TikTok Trending', metric:'3.6M views', t:'2h ago', q:'Low-impact home routines trending.'},
+      {src:'Instagram Reels', metric:'190k posts', t:'today', q:'Trainers releasing 20-min cozy cardio plans.'},
+      {src:'Google Trends', metric:'Interest 73', t:'today', q:'Rising search for "low impact cardio".'},
+      {src:'Reddit r/xxfitness', metric:'10k upvotes', t:'1d ago', q:'Community sharing favorite routines.'},
+      {src:'SELF article', metric:'editorial', t:'3d ago', q:'Coverage emphasizes accessibility benefits.'},
+      {src:'Hashtag tracker', metric:'#cozycardio +120%', t:'today', q:'Strong adoption in 18–34 demo.'}
+    ]),
+  },
+];
+
+/* Map breakdown factors → evidence ids per trend.
+   This is what powers the "View evidence" traceability. */
+function buildBreakdown(trend, scores){
+  const ids = trend.evidence.map(e=>e.id);
+  // Spread the evidence between factors deterministically.
+  return {
+    fit:[
+      {name:'Audience match',     score:scores.fAud,  evidence:[ids[0],ids[3]]},
+      {name:'Tone compatibility', score:scores.fTone, evidence:[ids[1],ids[4]]},
+      {name:'Category relevance', score:scores.fCat,  evidence:[ids[0],ids[2]]},
+      {name:'Content format fit', score:scores.fFmt,  evidence:[ids[3],ids[5]||ids[2]]},
+      {name:'Opportunity strength',score:scores.fOpp, evidence:[ids[1],ids[5]||ids[0]]},
+    ],
+    risk:[
+      {name:'Brand safety',         score:scores.rSafe, evidence:[ids[2],ids[4]]},
+      {name:'Regulatory / claims',  score:scores.rReg,  evidence:[ids[4],ids[5]||ids[1]]},
+      {name:'Sentiment volatility', score:scores.rSent, evidence:[ids[1],ids[2]]},
+      {name:'Misinfo risk',         score:scores.rMis,  evidence:[ids[3],ids[4]]},
+      {name:'Backlash probability', score:scores.rBack, evidence:[ids[2],ids[5]||ids[3]]},
+    ]
+  };
+}
+
+/* ════════════════════════════════════════════════════════════
+   BRAND PROFILE + SCORING
+   Deterministic scoring, but reactive to brand profile.
+   ════════════════════════════════════════════════════════════ */
+const DEFAULT_PROFILE = {
+  name:'Aurelia Skin Co.',
+  categories:['Beauty','Wellness'],
+  ageMin:24, ageMax:44,
+  interests:'skincare, mindful beauty, sustainability',
+  tones:['premium','clinical'],
+  donts:'no medical claims, no aggressive bro-marketing, no political content',
+  tolerance:'medium'
+};
+function loadProfile(){
+  try{return Object.assign({},DEFAULT_PROFILE,JSON.parse(localStorage.getItem('brandProfile')||'{}'));}
+  catch(_){return {...DEFAULT_PROFILE};}
+}
+function saveProfile(p){localStorage.setItem('brandProfile', JSON.stringify(p));}
+
+function scoreTrend(trend, profile){
+  // Audience (proxy: assume general reach; bonus when category overlaps)
+  const catMatch = profile.categories.includes(trend.cat) ? 1 : 0;
+  const toneOverlap = trend.tone.filter(t=>profile.tones.includes(t)).length;
+  const toneScore = trend.tone.length ? toneOverlap/trend.tone.length : 0;
+  const dontsArr = (profile.donts||'').toLowerCase().split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+  const flaggedHits = trend.evidence.flatMap(e=>e.flags||[]).length;
+  const dontHits = trend.keywords.reduce((n,kw)=>n + (dontsArr.some(d=>d&&kw.toLowerCase().includes(d.split(' ')[0]))?1:0),0);
+
+  // Fit subscores (each 0–100)
+  const fAud = clamp(50 + catMatch*32 + toneScore*10 + (profile.ageMin<=30?6:0));
+  const fTone= clamp(40 + toneScore*55);
+  const fCat = clamp(38 + catMatch*52 + toneScore*6);
+  const fFmt = clamp(55 + (trend.platforms.length*8) - (dontHits*6));
+  const fOpp = clamp(parseFloat(trend.growth)/4 + 40 + catMatch*8);
+
+  const fit = Math.round((fAud+fTone+fCat+fFmt+fOpp)/5);
+
+  // Risk subscores
+  const rSafe= clamp(15 + flaggedHits*12 + dontHits*15);
+  const rReg = clamp(10 + (trend.evidence.some(e=>(e.flags||[]).includes('regulatory'))?45:0) + (trend.evidence.some(e=>(e.flags||[]).includes('claims'))?25:0));
+  const rSent= clamp(20 + (trend.evidence.some(e=>(e.flags||[]).includes('controversy'))?40:0));
+  const rMis = clamp(10 + (trend.evidence.some(e=>(e.flags||[]).includes('misinfo'))?55:0));
+  const rBack= clamp(12 + flaggedHits*9 + dontHits*10);
+  const risk = Math.round((rSafe+rReg+rSent+rMis+rBack)/5);
+
+  // Confidence (more evidence + diverse platforms => higher)
+  const confidence = clamp(50 + trend.evidence.length*4 + trend.platforms.length*5);
+
+  // Recommendation gated by tolerance
+  const tol = profile.tolerance;
+  let rec='Caution';
+  const riskLimit = tol==='low'?25 : tol==='medium'?45 : 65;
+  if(fit>=65 && risk<=riskLimit) rec='Go';
+  else if(risk> (riskLimit+20) || fit<40) rec='Avoid';
+
+  return {fit,risk,confidence,rec, sub:{fAud,fTone,fCat,fFmt,fOpp,rSafe,rReg,rSent,rMis,rBack}};
+}
+function clamp(n){return Math.max(0,Math.min(100,Math.round(n)));}
+
+/* ════════════════════════════════════════════════════════════
+   ROUTING
+   ════════════════════════════════════════════════════════════ */
+const view = document.getElementById('view');
+window.addEventListener('hashchange', render);
+window.addEventListener('load', ()=>{ if(!location.hash) location.hash='#/trends'; render(); });
+
+function parseHash(){
+  const raw = location.hash || '#/trends';
+  const [path, query=''] = raw.replace(/^#/,'').split('?');
+  const params = Object.fromEntries(new URLSearchParams(query));
+  return {path, params};
+}
+function render(){
+  const {path, params} = parseHash();
+  document.querySelectorAll('.nav-item[data-route]').forEach(a=>{
+    a.classList.toggle('active', a.getAttribute('data-route')===path);
+  });
+  toggleSidebar(false);
+  window.scrollTo({top:0});
+  if(path==='/trend') return renderDetail(params.id||'t1');
+  if(path==='/brand-profile') return renderProfile();
+  return renderTrends();
+}
+
+/* ════════════════════════════════════════════════════════════
+   PAGE: LATEST TRENDS
+   ════════════════════════════════════════════════════════════ */
+let listState = {q:'', plats:new Set(), cat:'all', fitMin:0, fitMax:100, riskMin:0, riskMax:100, sort:'rank'};
+
+function renderTrends(){
+  const profile = loadProfile();
+  const scored = TRENDS.map(t=>({t, s:scoreTrend(t,profile)}));
+
+  const total = scored.length;
+  const highFit = scored.filter(x=>x.s.fit>=70).length;
+  const highRisk = scored.filter(x=>x.s.risk>=55).length;
+  const avgConf = Math.round(scored.reduce((a,x)=>a+x.s.confidence,0)/total);
+
+  view.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Latest Trends</h1>
+        <div class="page-sub">Ranked by fit with <b>${escape(profile.name)}</b> · updated just now</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="alert('Mock export started.')">Export CSV</button>
+        <button class="btn btn-primary" onclick="alert('Mock: track new trend.')">Track new trend</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi"><div class="lbl">Trends detected</div><div class="val">${total}</div><div class="delta">+4 today</div></div>
+      <div class="card kpi"><div class="lbl">High-fit (≥70)</div><div class="val">${highFit}</div><div class="delta">+${Math.max(1,Math.round(highFit/3))} this week</div></div>
+      <div class="card kpi"><div class="lbl">High-risk (≥55)</div><div class="val">${highRisk}</div><div class="delta neg">monitor closely</div></div>
+      <div class="card kpi"><div class="lbl">Avg confidence</div><div class="val">${avgConf}<span style="font-size:14px;color:var(--muted)">%</span></div><div class="delta">+3 vs last week</div></div>
+    </div>
+
+    <div class="filterbar" id="filterbar">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${PLATFORMS.map(p=>`<button class="pill ${listState.plats.has(p)?'active':''}" data-plat="${p}">${platLabel(p)}</button>`).join('')}
+      </div>
+      <div style="height:22px;width:1px;background:var(--border);"></div>
+      <select class="select" id="catSel">
+        <option value="all">All categories</option>
+        ${CATEGORIES.map(c=>`<option ${listState.cat===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+      <span class="range">Fit
+        <input type="number" id="fitMin" min="0" max="100" value="${listState.fitMin}"> –
+        <input type="number" id="fitMax" min="0" max="100" value="${listState.fitMax}">
+      </span>
+      <span class="range">Risk
+        <input type="number" id="riskMin" min="0" max="100" value="${listState.riskMin}"> –
+        <input type="number" id="riskMax" min="0" max="100" value="${listState.riskMax}">
+      </span>
+      <select class="select" id="sortSel" style="margin-left:auto;">
+        <option value="rank" ${listState.sort==='rank'?'selected':''}>Sort: Priority rank</option>
+        <option value="newest" ${listState.sort==='newest'?'selected':''}>Newest</option>
+        <option value="fit" ${listState.sort==='fit'?'selected':''}>Highest Fit</option>
+        <option value="growth" ${listState.sort==='growth'?'selected':''}>Fastest Growth</option>
+        <option value="risk" ${listState.sort==='risk'?'selected':''}>Highest Risk</option>
+      </select>
+    </div>
+
+    <div class="trend-list" id="trendList"></div>
+
+    <div style="margin-top:28px;font-size:12px;color:var(--muted);">
+      Tip: hover the <b>Fit</b> or <b>Risk</b> labels to see what drives each score.
+    </div>
+  `;
+
+  // wire filters
+  view.querySelectorAll('[data-plat]').forEach(b=>b.addEventListener('click', ()=>{
+    const p=b.dataset.plat;
+    listState.plats.has(p)?listState.plats.delete(p):listState.plats.add(p);
+    paintList();
+    b.classList.toggle('active');
+  }));
+  view.querySelector('#catSel').addEventListener('change', e=>{listState.cat=e.target.value;paintList();});
+  view.querySelector('#sortSel').addEventListener('change', e=>{listState.sort=e.target.value;paintList();});
+  ['fitMin','fitMax','riskMin','riskMax'].forEach(id=>{
+    view.querySelector('#'+id).addEventListener('input', e=>{listState[id]=parseInt(e.target.value||'0');paintList();});
+  });
+  document.getElementById('globalSearch').oninput = (e)=>{listState.q=e.target.value.toLowerCase();paintList();};
+
+  paintList();
+}
+
+function paintList(){
+  const profile = loadProfile();
+  let rows = TRENDS.map(t=>({t,s:scoreTrend(t,profile)}));
+  if(listState.q) rows = rows.filter(r=>(r.t.name+' '+r.t.cat+' '+r.t.keywords.join(' ')).toLowerCase().includes(listState.q));
+  if(listState.plats.size) rows = rows.filter(r=>r.t.platforms.some(p=>listState.plats.has(p)));
+  if(listState.cat!=='all') rows = rows.filter(r=>r.t.cat===listState.cat);
+  rows = rows.filter(r=>r.s.fit>=listState.fitMin && r.s.fit<=listState.fitMax && r.s.risk>=listState.riskMin && r.s.risk<=listState.riskMax);
+
+  const sortFn = {
+    rank:(a,b)=>(b.s.fit-b.s.risk)-(a.s.fit-a.s.risk),
+    newest:()=>0,
+    fit:(a,b)=>b.s.fit-a.s.fit,
+    growth:(a,b)=>parseFloat(b.t.growth)-parseFloat(a.t.growth),
+    risk:(a,b)=>b.s.risk-a.s.risk,
+  }[listState.sort];
+  rows.sort(sortFn);
+
+  const list = document.getElementById('trendList');
+  if(!rows.length){list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No trends match your filters.</div>`;return;}
+
+  list.innerHTML = rows.map((r,i)=>{
+    const reason = r.s.fit>=70 && r.s.risk<40 ? 'High fit + low risk' :
+                   r.s.fit>=70 ? 'High fit, monitor risk' :
+                   r.s.risk>=55 ? 'Strong signal, elevated risk' :
+                   parseFloat(r.t.growth)>=150 ? 'Fast growth, validate fit' : 'Steady opportunity';
+    return `
+    <div class="trend-row">
+      <div class="trend-name">
+        <div class="trend-rank">#${i+1} priority · ${r.t.cat}</div>
+        <h3>${escape(r.t.name)}</h3>
+        <div class="badges">${r.t.platforms.map(p=>`<span class="badge ${p}">${platLabel(p)}</span>`).join('')}</div>
+      </div>
+      <div>
+        <div class="score">
+          <div class="score-lbl tip" data-tip="Fit = audience + tone + category + format + opportunity">Fit</div>
+          <div class="score-val"><span class="score-num">${r.s.fit}</span><span style="font-size:11px;color:var(--muted)">/100</span></div>
+          <div class="score-bar"><span class="fill-fit" style="width:${r.s.fit}%"></span></div>
+        </div>
+      </div>
+      <div>
+        <div class="score">
+          <div class="score-lbl tip" data-tip="Risk = brand safety + regulatory + sentiment + misinfo + backlash">Risk</div>
+          <div class="score-val"><span class="score-num">${r.s.risk}</span><span style="font-size:11px;color:var(--muted)">/100</span></div>
+          <div class="score-bar"><span class="fill-risk" style="width:${r.s.risk}%"></span></div>
+        </div>
+      </div>
+      <div class="metrics metrics-col">
+        <div class="row"><b>${r.t.volume}</b> volume</div>
+        <div class="row"><b style="color:var(--success)">${r.t.growth}</b> growth</div>
+        <div class="row spark-row">${miniSpark(r.t.vel)}</div>
+        <div class="reason"><b>${reason}.</b></div>
+      </div>
+      <div>
+        <button class="btn btn-primary btn-sm" onclick="location.hash='#/trend?id=${r.t.id}'">View details →</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function miniSpark(arr){
+  const max=Math.max(...arr);
+  return `<div class="spark">${arr.map(v=>`<span style="height:${(v/max)*100}%"></span>`).join('')}</div>`;
+}
+function platLabel(p){return {tiktok:'TikTok',instagram:'Instagram',google:'Google Trends',reddit:'Reddit'}[p];}
+
+/* ════════════════════════════════════════════════════════════
+   PAGE: TREND DETAIL
+   ════════════════════════════════════════════════════════════ */
+function renderDetail(id){
+  const profile = loadProfile();
+  const trend = TRENDS.find(t=>t.id===id) || TRENDS[0];
+  const s = scoreTrend(trend, profile);
+  const bd = buildBreakdown(trend, s.sub);
+  const recCls = s.rec==='Go'?'rec-go':s.rec==='Caution'?'rec-caution':'rec-avoid';
+
+  view.innerHTML = `
+    <div class="page-head">
+      <div>
+        <button class="btn btn-ghost btn-sm" onclick="location.hash='#/trends'">← Back to Latest Trends</button>
+        <h1 class="page-title" style="margin-top:6px;">${escape(trend.name)}</h1>
+        <div class="page-sub">
+          ${trend.platforms.map(p=>`<span class="badge ${p}" style="margin-right:4px;">${platLabel(p)}</span>`).join('')}
+          · Updated ${new Date().toLocaleString()}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="openModal()">I disagree</button>
+        <button class="btn btn-primary" onclick="alert('Mock: added to brief.')">Add to brief</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi"><div class="lbl tip" data-tip="How well this trend fits your brand profile.">Fit score</div><div class="val">${s.fit}</div>
+        <div class="score-bar" style="margin-top:8px;"><span class="fill-fit" style="width:${s.fit}%"></span></div></div>
+      <div class="card kpi"><div class="lbl tip" data-tip="Aggregated brand safety + regulatory + sentiment risk.">Risk score</div><div class="val">${s.risk}</div>
+        <div class="score-bar" style="margin-top:8px;"><span class="fill-risk" style="width:${s.risk}%"></span></div></div>
+      <div class="card kpi"><div class="lbl">Volume</div><div class="val">${trend.volume}</div><div class="delta">${trend.growth} growth</div></div>
+      <div class="card kpi"><div class="lbl tip" data-tip="Confidence reflects evidence count and platform diversity.">Confidence</div><div class="val">${s.confidence}<span style="font-size:14px;color:var(--muted)">%</span></div>
+        <div class="score-bar" style="margin-top:8px;"><span class="fill-neutral" style="width:${s.confidence}%"></span></div></div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="col">
+        <div class="card hover">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 class="section-title" style="margin:0;">AI Summary · TL;DR</h2>
+            <span class="ai-tag"><span class="ai-dot"></span>AI generated · ${new Date().toLocaleTimeString()}</span>
+          </div>
+          <ul class="tldr" style="padding-left:18px;margin:0;">
+            ${aiSummary(trend,s).map(b=>`<li>${b}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="card hover">
+          <h2 class="section-title">Fit & Risk breakdown</h2>
+          <p class="card-sub">Each factor contributes to the overall score. Click <b>view evidence</b> to trace.</p>
+
+          <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--success);margin:6px 0 0;">Fit factors</h4>
+          ${bd.fit.map(f=>factorRow(f,'fit')).join('')}
+
+          <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--danger);margin:18px 0 0;">Risk factors</h4>
+          ${bd.risk.map(f=>factorRow(f,'risk')).join('')}
+        </div>
+
+        <div class="card hover" id="evSection">
+          <h2 class="section-title">Evidence & sources</h2>
+          <p class="card-sub">${trend.evidence.length} sources. Highlights from the past week.</p>
+          <div class="ev-grid">
+            ${trend.evidence.map(e=>`
+              <div class="ev-card" id="${e.id}">
+                <div class="ev-head"><div class="ev-source">${escape(e.source)}</div><div class="ev-time">${escape(e.timestamp)}</div></div>
+                <div class="ev-quote">"${escape(e.excerpt)}"</div>
+                <div class="ev-meta"><span><b>${escape(e.metric)}</b></span>${(e.flags||[]).map(f=>`<span style="color:var(--danger)">⚑ ${f}</span>`).join('')}</div>
+                <a class="ev-link" href="${e.url}" onclick="event.preventDefault()">Open source ↗</a>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card hover">
+          <h2 class="section-title">Recommendation</h2>
+          <span class="rec-badge ${recCls}">${s.rec==='Go'?'✓':s.rec==='Caution'?'!':'✕'} ${s.rec}</span>
+          <p style="margin-top:12px;font-size:13px;color:#3a4048;">
+            Based on a fit of <b>${s.fit}</b> and risk of <b>${s.risk}</b>, with your tolerance set to
+            <b>${profile.tolerance}</b>, we suggest <b>${s.rec==='Go'?'moving quickly with this trend':s.rec==='Caution'?'a careful pilot with risk mitigation':'sitting this one out and re-evaluating in 7 days'}</b>.
+          </p>
+        </div>
+
+        <div class="card hover">
+          <h2 class="section-title">Content angles</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${contentAngles(trend).map(a=>`
+              <div class="angle">
+                <div class="hook">“${escape(a.hook)}”</div>
+                <div class="meta"><b>Message:</b> ${escape(a.message)}</div>
+                <div class="meta"><b>CTA:</b> ${escape(a.cta)}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="card hover">
+          <h2 class="section-title">Risk mitigation</h2>
+          <div class="do-dont">
+            <div class="do">
+              <h4>Do</h4>
+              <ul>
+                <li>Anchor messaging in user benefit, not medical claims.</li>
+                <li>Disclose partnerships and creator relationships clearly.</li>
+                <li>Co-create with credible voices in the category.</li>
+              </ul>
+            </div>
+            <div class="dont">
+              <h4>Don't</h4>
+              <ul>
+                <li>Promise outcomes that imply diagnosis or cure.</li>
+                <li>Target sensitive demographics without review.</li>
+                <li>Ride the trend after sentiment turns negative.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="helper" style="margin-top:14px;">Sensitive claim words detected: <b>${detectFlags(trend).join(', ')||'none'}</b>. Prefer phrasing like "supports daily comfort" instead of clinical language.</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // wire factor → evidence highlight
+  view.querySelectorAll('[data-evlink]').forEach(a=>{
+    a.addEventListener('click',e=>{e.preventDefault();highlightEvidence(JSON.parse(a.dataset.evlink));});
+  });
+}
+
+function factorRow(f, kind){
+  const cls = kind==='fit'?'fill-fit':'fill-risk';
+  return `
+  <div class="factor">
+    <div class="factor-head"><b>${f.name}</b><span style="color:var(--muted);">${f.score}/100</span></div>
+    <div class="factor-bar"><span class="${cls}" style="width:${f.score}%"></span></div>
+    <a href="#" class="evidence-link" data-evlink='${JSON.stringify(f.evidence)}'>View evidence →</a>
+  </div>`;
+}
+
+function highlightEvidence(ids){
+  const sec = document.getElementById('evSection');
+  if(sec) sec.scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(()=>{
+    ids.forEach(id=>{
+      const el=document.getElementById(id);
+      if(!el) return;
+      el.classList.add('highlight');
+      setTimeout(()=>el.classList.remove('highlight'), 2400);
+    });
+  }, 380);
+}
+
+function aiSummary(t,s){
+  return [
+    `<b>${escape(t.name)}</b> is gaining traction across ${t.platforms.length} platform${t.platforms.length>1?'s':''} with ${t.growth} growth and ${t.volume} estimated reach.`,
+    `Audience signal is strongest in the ${t.cat.toLowerCase()} category, with creators in the ${t.tone.join('/')} tone bands leading conversation.`,
+    `Fit for your brand profile scores <b>${s.fit}/100</b>; risk sits at <b>${s.risk}/100</b> with confidence ${s.confidence}%.`,
+    s.risk>=45
+      ? `Notable cautions: surfaced flags around ${detectFlags(t).join(', ')||'sentiment volatility'} — see Evidence for traceability.`
+      : `No material safety flags detected; standard disclosure practices apply.`,
+    `Recommended next step: ${s.rec==='Go'?'green-light a 7-day creative test':s.rec==='Caution'?'pilot with one creator + safety review':'monitor weekly without spend'}.`
+  ];
+}
+function detectFlags(t){
+  const set = new Set();
+  t.evidence.forEach(e=>(e.flags||[]).forEach(f=>set.add(f)));
+  return [...set];
+}
+function contentAngles(t){
+  return [
+    {hook:`Why ${t.name.toLowerCase()} is suddenly everywhere`, message:`Educate your audience with a credible 30-second explainer.`, cta:`Save this guide`},
+    {hook:`We tried ${t.name.toLowerCase()} for 7 days — honest results`, message:`Document a real pilot, calling out tradeoffs explicitly.`, cta:`Watch the recap`},
+    {hook:`Your ${t.cat.toLowerCase()} routine is missing one thing`, message:`Bridge the trend back to your hero product without overclaiming.`, cta:`Shop the routine`},
+    {hook:`The right way to do ${t.name.toLowerCase()}`, message:`Partner with a credentialed creator to model best practice.`, cta:`Book a consult`}
+  ];
+}
+
+/* ════════════════════════════════════════════════════════════
+   PAGE: BRAND PROFILE
+   ════════════════════════════════════════════════════════════ */
+const TONE_OPTS = ['premium','clinical','playful','bold','warm','editorial','irreverent'];
+
+function renderProfile(){
+  const p = loadProfile();
+  view.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Brand Profile</h1>
+        <div class="page-sub">Your profile influences <b>Fit</b>, <b>Risk</b>, and the <b>Recommendation</b> threshold for every trend.</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="resetProfile()">Reset</button>
+        <button class="btn btn-primary" onclick="submitProfile()">Save profile</button>
+      </div>
+    </div>
+
+    <div class="card hover" style="margin-bottom:20px;">
+      <h2 class="section-title">Core identity</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Brand name</label>
+          <input type="text" id="f_name" value="${escape(p.name)}">
+        </div>
+        <div class="field">
+          <label>Risk tolerance</label>
+          <select id="f_tol">
+            <option value="low" ${p.tolerance==='low'?'selected':''}>Low — only safest opportunities</option>
+            <option value="medium" ${p.tolerance==='medium'?'selected':''}>Medium — balanced</option>
+            <option value="high" ${p.tolerance==='high'?'selected':''}>High — willing to test edgy trends</option>
+          </select>
+          <div class="helper">Higher tolerance widens the "Go" zone.</div>
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label>Categories (multi-select)</label>
+          <div class="chips" id="catChips">
+            ${CATEGORIES.map(c=>`<div class="chip ${p.categories.includes(c)?'active':''}" data-cat="${c}">${c}</div>`).join('')}
+          </div>
+        </div>
+        <div class="field">
+          <label>Audience age range</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="number" id="f_amin" min="13" max="80" value="${p.ageMin}" style="width:80px;">–
+            <input type="number" id="f_amax" min="13" max="80" value="${p.ageMax}" style="width:80px;">
+          </div>
+        </div>
+        <div class="field">
+          <label>Audience interests</label>
+          <input type="text" id="f_int" value="${escape(p.interests)}">
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label>Brand tone (multi-select)</label>
+          <div class="chips" id="toneChips">
+            ${TONE_OPTS.map(t=>`<div class="chip ${p.tones.includes(t)?'active':''}" data-tone="${t}">${t}</div>`).join('')}
+          </div>
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label>Do / Don't (forbidden topics, phrases, claim words)</label>
+          <textarea id="f_donts">${escape(p.donts)}</textarea>
+          <div class="helper">Comma- or newline-separated. Affects Risk score directly.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hover">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 class="section-title">Preview impact</h2>
+          <p class="card-sub" style="margin:0;">See how your profile changes scoring before saving.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select class="select" id="previewSel">${TRENDS.map(t=>`<option value="${t.id}">${escape(t.name)}</option>`).join('')}</select>
+          <button class="btn btn-primary btn-sm" onclick="previewImpact()">Preview impact</button>
+        </div>
+      </div>
+      <div id="previewArea" style="margin-top:18px;"></div>
+    </div>
+  `;
+
+  view.querySelectorAll('#catChips .chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('active')));
+  view.querySelectorAll('#toneChips .chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('active')));
+}
+
+function gatherProfile(){
+  return {
+    name: document.getElementById('f_name').value.trim() || 'My Brand',
+    categories: [...document.querySelectorAll('#catChips .chip.active')].map(c=>c.dataset.cat),
+    ageMin: parseInt(document.getElementById('f_amin').value)||18,
+    ageMax: parseInt(document.getElementById('f_amax').value)||45,
+    interests: document.getElementById('f_int').value,
+    tones: [...document.querySelectorAll('#toneChips .chip.active')].map(c=>c.dataset.tone),
+    donts: document.getElementById('f_donts').value,
+    tolerance: document.getElementById('f_tol').value
+  };
+}
+function submitProfile(){
+  const p = gatherProfile();
+  saveProfile(p);
+  flash('Profile saved. Fit/Risk recalculated across all trends.');
+}
+function resetProfile(){
+  localStorage.removeItem('brandProfile');
+  renderProfile();
+  flash('Profile reset to defaults.');
+}
+function previewImpact(){
+  const id = document.getElementById('previewSel').value;
+  const trend = TRENDS.find(t=>t.id===id);
+  const before = scoreTrend(trend, loadProfile());
+  const after  = scoreTrend(trend, gatherProfile());
+  document.getElementById('previewArea').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      ${impactCol('Before (saved profile)', before)}
+      ${impactCol('After (current edits)', after)}
+    </div>
+    <p class="helper" style="margin-top:12px;">
+      Δ Fit: <b style="color:${after.fit>=before.fit?'var(--success)':'var(--danger)'};">${after.fit-before.fit>=0?'+':''}${after.fit-before.fit}</b>
+      &nbsp;·&nbsp; Δ Risk: <b style="color:${after.risk<=before.risk?'var(--success)':'var(--danger)'};">${after.risk-before.risk>=0?'+':''}${after.risk-before.risk}</b>
+      &nbsp;·&nbsp; Recommendation: <b>${before.rec} → ${after.rec}</b>
+    </p>`;
+}
+function impactCol(title,s){
+  return `
+  <div style="background:var(--bg);padding:14px;border-radius:14px;">
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">${title}</div>
+    <div style="display:flex;gap:18px;margin-top:8px;">
+      <div><div style="font-size:11px;color:var(--muted);">Fit</div><div style="font-size:22px;font-weight:700;">${s.fit}</div>
+        <div class="score-bar" style="width:120px;margin-top:6px;"><span class="fill-fit" style="width:${s.fit}%"></span></div></div>
+      <div><div style="font-size:11px;color:var(--muted);">Risk</div><div style="font-size:22px;font-weight:700;">${s.risk}</div>
+        <div class="score-bar" style="width:120px;margin-top:6px;"><span class="fill-risk" style="width:${s.risk}%"></span></div></div>
+      <div><div style="font-size:11px;color:var(--muted);">Rec</div><div style="font-size:14px;font-weight:600;margin-top:4px;">${s.rec}</div></div>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   MODAL + UTILS
+   ════════════════════════════════════════════════════════════ */
+function openModal(){const m=document.getElementById('modal');m.classList.add('show');document.body.classList.add('modal-open');}
+function closeModal(){const m=document.getElementById('modal');m.classList.remove('show');document.body.classList.remove('modal-open');}
+function submitDisagree(){
+  const reasons = [...document.querySelectorAll('#disagreeOpts input[type=checkbox]:checked')].map(i=>i.value);
+  const note = document.getElementById('disagreeNote').value;
+  const log = JSON.parse(localStorage.getItem('disagreeLog')||'[]');
+  log.push({when:Date.now(), trend: parseHash().params.id, reasons, note});
+  localStorage.setItem('disagreeLog', JSON.stringify(log));
+  closeModal(); flash('Thanks — feedback recorded.');
+}
+function flash(msg){
+  let n=document.getElementById('flash');
+  if(!n){n=document.createElement('div');n.id='flash';
+    n.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,0.25);z-index:60;opacity:0;transition:opacity .2s;';
+    document.body.appendChild(n);}
+  n.textContent=msg;n.style.opacity='1';
+  clearTimeout(n._t);n._t=setTimeout(()=>n.style.opacity='0',2200);
+}
+function escape(s){return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function toggleSidebar(force){
+  const s=document.getElementById('sidebar'),b=document.getElementById('backdrop');
+  const open = force!==undefined ? force : !s.classList.contains('open');
+  s.classList.toggle('open', open);
+  b.classList.toggle('show', open);
+  document.body.classList.toggle('modal-open', open && window.innerWidth<=820);
+}
+
+// scroll to top button
+window.addEventListener('scroll',()=>{
+  document.getElementById('scrollTop').classList.toggle('show', window.scrollY>400);
+});
+</script>
+</body>
+</html>
